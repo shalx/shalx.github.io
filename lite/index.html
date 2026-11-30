@@ -309,7 +309,13 @@ function render() {
 
         L.marker([p.lat, p.lng])
             .addTo(markers)
-            .bindPopup("Point " + p.number);
+            .bindPopup(
+    document.createTextNode(
+        p.note || "Point " + p.number
+    ).textContent.replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+);
 
         const row = document.createElement("div");
         row.className = "point";
@@ -334,7 +340,7 @@ function render() {
         label.htmlFor = check.id;
 
         label.textContent =
-            "მისამართი / Point " + p.number;
+    p.note || "მისამართი / Point " + p.number;
 
         const del = document.createElement("button");
         del.className = "delete";
@@ -501,7 +507,7 @@ sendButton.onclick = () => {
 
     const message = chosen.map(p => {
 
-        return "📍 მისამართი / Point " + p.number +
+        return (p.note || "მისამართი / Point " + p.number) +
             "\nhttps://www.google.com/maps/dir/?api=1" +
             "&destination=" + p.lat + "," + p.lng;
 
