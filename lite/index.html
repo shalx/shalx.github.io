@@ -179,12 +179,30 @@ input[type="checkbox"] {
     წაშლა / DELETE
 </button>
     </div>
+<div class="point">
 
+    <button id="import-points"
+        style="flex:1;padding:12px;background:#1769cc;color:white;">
+        იმპორტი / IMPORT
+    </button>
+
+    <button id="export-points"
+        style="flex:1;padding:12px;background:#555;color:white;">
+        ექსპორტი / EXPORT
+    </button>
+
+    <input type="file"
+        id="import-file"
+        accept=".fxpn,.json"
+        hidden>
+
+</div>
     <div id="points"></div>
 
 </details>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="../files.js"></script>
 
 <script>
 
