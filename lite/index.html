@@ -376,7 +376,24 @@ allBox.onchange = () => {
 
     render();
 };
+document.getElementById("delete-selected").onclick = () => {
 
+    if (!selected.size) return;
+
+    if (!confirm(
+        "წავშალოთ მონიშნული მისამართები?\n" +
+        "Delete selected points?"
+    )) return;
+
+    points = points.filter(
+        p => !selected.has(p.id)
+    );
+
+    selected.clear();
+
+    save();
+    render();
+};
 sendButton.onclick = () => {
 
     const chosen = points.filter(
