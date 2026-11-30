@@ -196,7 +196,42 @@ L.tileLayer(
         attribution: "&copy; OpenStreetMap contributors"
     }
 ).addTo(map);
+const gpsControl = L.control({position: "topright"});
 
+gpsControl.onAdd = function () {
+    const button = L.DomUtil.create("button");
+
+    button.textContent = "◎";
+    button.title = "ჩემი მდებარეობა / My location";
+    button.style.cssText =
+        "width:44px;height:44px;background:white;" +
+        "color:#1769cc;font-size:30px;" +
+        "border:2px solid #aaa;border-radius:6px;";
+
+    L.DomEvent.disableClickPropagation(button);
+
+    button.onclick = function () {
+        map.locate({
+            setView: true,
+            maxZoom: 17,
+            enableHighAccuracy: true
+        });
+    };
+
+    return button;
+};
+
+gpsControl.addTo(map);
+
+map.on("locationerror", function () {
+    alert("ჩართეთ მდებარეობა / Enable location");
+});
+
+map.locate({
+    setView: true,
+    maxZoom: 17,
+    enableHighAccuracy: true
+});
 const markers = L.layerGroup().addTo(map);
 
 const storageKey = "fixpin_lite_points";
