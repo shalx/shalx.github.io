@@ -412,6 +412,85 @@ document.getElementById("delete-selected").onclick = () => {
     save();
     render();
 };
+    const importFile = document.getElementById("import-file");
+
+document.getElementById("import-points").onclick = () => {
+    importFile.click();
+};
+
+importFile.onchange = async () => {
+
+    const file = importFile.files[0];
+
+    if (!file) return;
+
+    try {
+
+        const imported = await FixPinFiles.importPoints(file);
+
+        let added = 0;
+
+        let number = Math.max(
+            0,
+            ...points.map(p => p.number)
+        );
+
+        for (const p of imported) {
+
+            const duplicate = points.some(x =>
+                Math.abs(x.lat - p.lat) < 0.0000001 &&
+                Math.abs(x.lng - p.lng) < 0.0000001 &&
+                (x.note || "Point " + x.number) === p.note
+            );
+
+            if (duplicate) continue;
+
+            points.push({
+                id: crypto.randomUUID(),
+                number: ++number,
+                lat: p.lat,
+                lng: p.lng,
+                note: p.note,
+                created: p.created
+            });
+
+            added++;
+        }
+
+        save();
+        render();
+
+        alert("დამატებულია / Imported: " + added);
+
+    } catch (error) {
+
+        alert("შეცდომა / Error: " + error.message);
+
+    } finally {
+
+        importFile.value = "";
+    }
+};
+
+document.getElementById("export-points").onclick = async () => {
+
+    try {
+
+        await FixPinFiles.exportPoints(
+            points.map(p => ({
+                id: p.id,
+                lat: p.lat,
+                lng: p.lng,
+                note: p.note || "Point " + p.number,
+                created: p.created || Date.now()
+            }))
+        );
+
+    } catch (error) {
+
+        alert("შეცდომა / Error: " + error.message);
+    }
+};
 sendButton.onclick = () => {
 
     const chosen = points.filter(
