@@ -1,1 +1,379 @@
 
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Fix-Pin Business Lite</title>
+
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f4f4f4;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+}
+
+header {
+    background: #222;
+    color: white;
+    padding: 12px;
+    text-align: center;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+#map-container {
+    position: relative;
+    flex: 1;
+    min-height: 150px;
+}
+
+#map {
+    width: 100%;
+    height: 100%;
+}
+
+#center-pin {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 34px;
+    height: 46px;
+    transform: translate(-50%, -100%);
+    z-index: 1000;
+    pointer-events: none;
+}
+
+.controls {
+    display: flex;
+    gap: 8px;
+    padding: 8px;
+}
+
+button {
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.controls button {
+    flex: 1;
+    min-height: 65px;
+    color: white;
+}
+
+#fix {
+    background: #1769cc;
+}
+
+#send {
+    background: #16853c;
+}
+
+button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+details {
+    background: white;
+    border-top: 1px solid #ccc;
+}
+
+summary {
+    padding: 15px;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#points {
+    max-height: 30vh;
+    overflow-y: auto;
+}
+
+.point {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-top: 1px solid #ddd;
+}
+
+.point label {
+    flex: 1;
+    cursor: pointer;
+}
+
+input[type="checkbox"] {
+    width: 24px;
+    height: 24px;
+    cursor: pointer;
+}
+
+.delete {
+    background: #c62828;
+    color: white;
+    padding: 8px 12px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>Fix-Pin Business Lite</header>
+
+<div id="map-container">
+
+    <div id="map"></div>
+
+    <svg id="center-pin" viewBox="0 0 34 46">
+        <path
+        d="M17 45 C12 35 1 24 1 17
+        A16 16 0 1 1 33 17
+        C33 24 22 35 17 45 Z"
+        fill="#e53935"
+        stroke="white"
+        stroke-width="2"/>
+        <circle cx="17" cy="17" r="6" fill="white"/>
+    </svg>
+
+</div>
+
+<div class="controls">
+
+    <button id="fix">
+        📍 დაფიქსირება<br>FIX PIN
+    </button>
+
+    <button id="send" disabled>
+        ➤ გაგზავნა<br>SEND
+    </button>
+
+</div>
+
+<details id="point-list">
+
+    <summary id="summary">
+        მისამართები / POINTS (0)
+    </summary>
+
+    <div class="point">
+        <input type="checkbox" id="all">
+        <label for="all">ყველა / ALL</label>
+    </div>
+
+    <div id="points"></div>
+
+</details>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+
+const map = L.map("map").setView(
+    [41.7151, 44.8271], 13
+);
+
+L.tileLayer(
+    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+    }
+).addTo(map);
+
+const markers = L.layerGroup().addTo(map);
+
+const storageKey = "fixpin_lite_points";
+
+let points = [];
+
+try {
+    points = JSON.parse(
+        localStorage.getItem(storageKey) || "[]"
+    );
+} catch (e) {
+    points = [];
+}
+
+const selected = new Set();
+
+const pointsDiv = document.getElementById("points");
+const sendButton = document.getElementById("send");
+const allBox = document.getElementById("all");
+const details = document.getElementById("point-list");
+
+function save() {
+    localStorage.setItem(
+        storageKey,
+        JSON.stringify(points)
+    );
+}
+
+function updateSelection() {
+
+    sendButton.disabled = selected.size === 0;
+
+    sendButton.innerHTML =
+        "➤ გაგზავნა<br>SEND (" + selected.size + ")";
+
+    allBox.checked =
+        points.length > 0 &&
+        selected.size === points.length;
+
+    allBox.indeterminate =
+        selected.size > 0 &&
+        selected.size < points.length;
+}
+
+function render() {
+
+    pointsDiv.innerHTML = "";
+    markers.clearLayers();
+
+    document.getElementById("summary").textContent =
+        "მისამართები / POINTS (" + points.length + ")";
+
+    points.forEach(p => {
+
+        L.marker([p.lat, p.lng])
+            .addTo(markers)
+            .bindPopup("Point " + p.number);
+
+        const row = document.createElement("div");
+        row.className = "point";
+
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.id = "point-" + p.id;
+        check.checked = selected.has(p.id);
+
+        check.onchange = () => {
+
+            if (check.checked) {
+                selected.add(p.id);
+            } else {
+                selected.delete(p.id);
+            }
+
+            updateSelection();
+        };
+
+        const label = document.createElement("label");
+        label.htmlFor = check.id;
+
+        label.textContent =
+            "მისამართი / Point " + p.number;
+
+        const del = document.createElement("button");
+        del.className = "delete";
+        del.textContent = "✕";
+
+        del.onclick = () => {
+
+            if (!confirm("წაშლა? / Delete?")) return;
+
+            points = points.filter(x => x.id !== p.id);
+
+            selected.delete(p.id);
+
+            save();
+            render();
+        };
+
+        row.append(check, label, del);
+        pointsDiv.appendChild(row);
+    });
+
+    updateSelection();
+
+    requestAnimationFrame(() => map.invalidateSize());
+}
+
+document.getElementById("fix").onclick = () => {
+
+    const center = map.getCenter();
+
+    const number = Math.max(
+        0,
+        ...points.map(p => p.number)
+    ) + 1;
+
+    const point = {
+        id: Date.now().toString(),
+        number: number,
+        lat: center.lat,
+        lng: center.lng
+    };
+
+    points.push(point);
+    selected.add(point.id);
+
+    save();
+    render();
+};
+
+allBox.onchange = () => {
+
+    selected.clear();
+
+    if (allBox.checked) {
+        points.forEach(p => selected.add(p.id));
+    }
+
+    render();
+};
+
+sendButton.onclick = () => {
+
+    const chosen = points.filter(
+        p => selected.has(p.id)
+    );
+
+    if (!chosen.length) return;
+
+    const message = chosen.map(p => {
+
+        return "📍 მისამართი / Point " + p.number +
+            "\nhttps://www.google.com/maps/dir/?api=1" +
+            "&destination=" + p.lat + "," + p.lng;
+
+    }).join("\n\n");
+
+    window.open(
+        "https://wa.me/?text=" +
+        encodeURIComponent(message),
+        "_blank"
+    );
+};
+
+details.addEventListener("toggle", () => {
+    map.invalidateSize();
+});
+
+window.addEventListener("resize", () => {
+    map.invalidateSize();
+});
+
+render();
+
+</script>
+
+</body>
+</html>
+
