@@ -197,6 +197,15 @@ input[type="checkbox"] {
         hidden>
 
 </div>
+    <input id="search"
+    type="search"
+    placeholder="ძებნა / Search"
+    style="width:calc(100% - 16px);
+           margin:8px;
+           padding:10px;
+           font-size:16px;
+           border:1px solid #ccc;
+           border-radius:8px;">
     <div id="points"></div>
 
 </details>
@@ -305,7 +314,13 @@ function render() {
     document.getElementById("summary").textContent =
         "მისამართები / POINTS (" + points.length + ")";
 
-    points.forEach(p => {
+    const query = document.getElementById("search")
+    .value.trim().toLowerCase();
+
+points.filter(p =>
+    (p.note || "Point " + p.number)
+    .toLowerCase().includes(query)
+).forEach(p => {
 
         L.marker([p.lat, p.lng])
             .addTo(markers)
@@ -527,7 +542,8 @@ details.addEventListener("toggle", () => {
 window.addEventListener("resize", () => {
     map.invalidateSize();
 });
-
+document.getElementById("search")
+    .addEventListener("input", render);
 render();
 
 </script>
